@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkAccess, session } from "@/lib/whop";
+import { checkAccess, config, session } from "@/lib/whop";
+import { sealData, unsealData } from "iron-session";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,26 @@ export async function POST(request: NextRequest) {
     const difficulty = String(body.difficulty || "Hard");
     const isStart = body.start === true;
     const message = String(body.message || "").trim() || (isStart ? "Start the sales meeting. Speak first as the customer, briefly introduce the situation, and ask the salesperson one realistic opening question. Do not speak as the salesperson." : "");
-    const previousInteractionId = typeof body.previousInteractionId === "string" ? body.previousInteractionId : "";
+    // Never trust a provider interaction ID supplied directly by a browser. The
+    // opaque handle is authenticated, encrypted, short-lived, and bound to the
+    // signed-in Whop user. A handle from a different account cannot be reused.
+    let previousInteractionId = "";
+    if (body.previousInteractionId != null && body.previousInteractionId !== "") {
+      if (typeof body.previousInteractionId !== "string" || body.previousInteractionId.length > 4096) {
+        return NextResponse.json({ error: "This conversation has expired. Please start a new one." }, { status: 400 });
+      }
+      try {
+        const handle = await unsealData<{ purpose?: string; userId?: string; interactionId?: string }>(
+          body.previousInteractionId, { password: config().sessionSecret, ttl: 86400 }
+        );
+        if (handle.purpose !== "roleplay" || handle.userId !== login.userId || typeof handle.interactionId !== "string" || !handle.interactionId || handle.interactionId.length > 1024) {
+          return NextResponse.json({ error: "This conversation has expired. Please start a new one." }, { status: 400 });
+        }
+        previousInteractionId = handle.interactionId;
+      } catch {
+        return NextResponse.json({ error: "This conversation has expired. Please start a new one." }, { status: 400 });
+      }
+    }
     const objective = String(body.objective || "Discover the customer's needs and agree on a clear next step.");
     if (!message) return NextResponse.json({ error: "Send a customer message to continue." }, { status: 400 });
 
@@ -53,7 +73,10 @@ export async function POST(request: NextRequest) {
         .filter((part: any) => part.type === "text")
         .map((part: any) => part.text || "").join("").trim();
     if (!reply) return NextResponse.json({ error: "The AI customer returned an empty reply. Please try again." }, { status: 502 });
-    return NextResponse.json({ reply, interactionId: data.id });
+    const interactionId = typeof data.id === "string" && data.id.length <= 1024
+      ? await sealData({ purpose: "roleplay", userId: login.userId, interactionId: data.id }, { password: config().sessionSecret, ttl: 86400 })
+      : null;
+    return NextResponse.json({ reply, interactionId });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
