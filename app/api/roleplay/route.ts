@@ -18,12 +18,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const scenario = String(body.scenario || "Skeptical CEO");
     const difficulty = String(body.difficulty || "Hard");
-    const message = String(body.message || "").trim();
+    const isStart = body.start === true;\n    const message = String(body.message || "").trim() || (isStart ? "Start the sales meeting. Speak first as the customer, briefly introduce the situation, and ask the salesperson one realistic opening question. Do not speak as the salesperson." : "");
     const previousInteractionId = typeof body.previousInteractionId === "string" ? body.previousInteractionId : "";
     const objective = String(body.objective || "Discover the customer's needs and agree on a clear next step.");
-    if (!message) return NextResponse.json({ error: "Send a customer message to begin." }, { status: 400 });
+    if (!message) return NextResponse.json({ error: "Send a customer message to continue." }, { status: 400 });
 
-    const system = `You are a realistic human buyer in a live sales training simulation for Sales Level Academy. Stay in character as the customer; never act as a coach during the roleplay. Scenario personality: ${scenarios[scenario] || scenarios["Skeptical CEO"]}. Difficulty: ${difficulty}. Objective for the salesperson: ${objective}. Be natural, concise, emotionally believable, and commercially realistic. Do not make the sale easy. Raise relevant objections, ask follow-up questions, sometimes misunderstand or challenge assumptions, and adapt to what the salesperson actually says. Do not repeat the same objection. Reveal information gradually when the salesperson earns it. Never give the salesperson a perfect answer or tell them what to say. Keep each reply to 1-3 sentences, usually end with a realistic question or objection. This is a training simulation, not a real purchase.`;
+    const system = `You are a realistic human buyer in a live sales training simulation for Sales Level Academy. Stay in character as the customer; never act as a coach during the roleplay. Scenario personality: ${scenarios[scenario] || scenarios["Skeptical CEO"]}. Difficulty: ${difficulty}. Objective for the salesperson: ${objective}. Be natural, concise, emotionally believable, and commercially realistic. Do not make the sale easy. Raise relevant objections, ask follow-up questions, sometimes misunderstand or challenge assumptions, and adapt to what the salesperson actually says. Do not repeat the same objection. Reveal information gradually when the salesperson earns it. Never give the salesperson a perfect answer or tell them what to say. Keep each reply to 1-3 sentences, usually end with a realistic question or objection. When this is the start of a new roleplay, YOU MUST speak first: greet the salesperson in character, briefly establish the business context, and ask one natural opening question. Never wait for the salesperson to speak first. This is a training simulation, not a real purchase.`;
 
     const payload: Record<string, unknown> = {
       model: "gemini-3.5-flash-lite",
