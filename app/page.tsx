@@ -11,7 +11,21 @@ const scenarios = [
   { name: "The Committee", tag: "Multiple stakeholders", description: "Different priorities, competing opinions and a complex decision.", objective: "Align stakeholders around a clear next step." },
 ];
 
+const learningPath = [
+  ["Objection Handling", "Handle hesitation and build trust."],
+  ["Needs Discovery", "Uncover the customer's real priorities."],
+  ["Value-Based Selling", "Connect your offer to business outcomes."],
+  ["Competitive Differentiation", "Show how your solution stands apart."],
+  ["Negotiation & Pricing", "Navigate price discussions with confidence."],
+  ["Multi-Stakeholder Selling", "Understand different decision-makers."],
+  ["Complex Objection Handling", "Respond to layered concerns."],
+  ["Executive Presentation", "Communicate clearly with senior leaders."],
+  ["Closing & Commitment", "Agree on a clear next step."],
+  ["Strategic Account Challenge", "Bring your selling skills together."]
+];
+
 export default function Home() {
+  const [view, setView] = useState<"dashboard" | "training">("dashboard");
   const [scenario, setScenario] = useState(scenarios[0]);
   const [difficulty, setDifficulty] = useState("Hard");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -96,6 +110,16 @@ export default function Home() {
       {access === "active" && <form action="/api/auth/logout" method="post"><button type="submit">Sign out</button></form>}
     </div>
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">SL</span><span>SALES LEVEL <b>ACADEMY</b></span></a><div className="top-meta"><span className="live-dot"/> AI ROLEPLAY STUDIO <span className="avatar">SA</span></div></header>
+    <nav className="academy-nav" aria-label="Academy navigation"><button className={view === "dashboard" ? "selected" : ""} onClick={() => setView("dashboard")}>Overview</button><button className={view === "training" ? "selected" : ""} onClick={() => setView("training")}>Training</button></nav>
+    {view === "dashboard" ? <section className="academy-home">
+      <div className="academy-welcome"><div><div className="eyebrow">WELCOME TO YOUR ACADEMY</div><h1>Build the skill.<br/><em>Earn the level.</em></h1><p>Practice under pressure. Improve with every conversation.</p><button className="academy-primary" onClick={() => setView("training")}>Enter training studio <span>→</span></button></div><div className="academy-seal"><span>SL</span><small>SALES LEVEL<br/>ACADEMY</small></div></div>
+      <div className="academy-metrics"><div><span>AVAILABLE SCENARIOS</span><strong>{String(scenarios.length).padStart(2,"0")}</strong><small>Realistic buyer profiles</small></div><div><span>YOUR CURRENT SESSION</span><strong>{String(turns).padStart(2,"0")}</strong><small>Customer responses</small></div><div><span>TRAINING MODE</span><strong>AI</strong><small>Interactive roleplay</small></div></div>
+      <div className="academy-heading"><div><div className="eyebrow">YOUR LEARNING PATH</div><h2>10-Level Sales Mastery</h2><p>The structured levels and scoring system are in development. Practice with the AI customers below in the meantime.</p></div></div>
+      <div className="academy-level-grid">{learningPath.map(([name, description], i) => <article className="academy-level" key={name}><span className="academy-number">{String(i + 1).padStart(2, "0")}</span><div><span className="academy-tag">LEVEL {String(i + 1).padStart(2, "0")} · COMING SOON</span><h3>{name}</h3><p>{description}</p></div></article>)}</div>
+      <div className="academy-heading"><div><div className="eyebrow">AVAILABLE NOW</div><h2>Practice with an AI customer</h2><p>Each buyer presents a different sales situation. Select one to start practicing.</p></div></div>
+      <div className="academy-grid">{scenarios.map((s, i) => <article className="academy-card" key={s.name}><div className="academy-card-top"><span className="academy-number">{String(i + 1).padStart(2, "0")}</span><span className="academy-tag">AI ROLEPLAY</span></div><h3>{s.name}</h3><span className="academy-subtitle">{s.tag}</span><p>{s.description}</p><div className="academy-goal"><span>YOUR OBJECTIVE</span><p>{s.objective}</p></div><button onClick={() => { if (s.name !== scenario.name) { setScenario(s); reset(); } setView("training"); }}>Start challenge <span>→</span></button></article>)}</div>
+      <div className="academy-note">Your current session is temporary. Scores and saved progress are not available yet.</div>
+    </section> : <>
     <section className="hero"><div><div className="eyebrow">THE SALES FLOOR · PRACTICE WITHOUT LIMITS</div><h1>Every conversation<br/><em>makes you sharper.</em></h1><p>Meet demanding customers. Handle real objections. Earn the next level.</p></div><div className="hero-stat"><span>YOUR SESSION</span><strong>{String(turns).padStart(2,"0")}</strong><small>customer responses</small></div></section>
     <div className="workspace">
       <aside className="sidebar">
@@ -118,6 +142,7 @@ export default function Home() {
         <div className="chat-foot"><span>✦ POWERED BY GEMINI AI</span><span>VOICE INPUT + SPOKEN CUSTOMER REPLIES</span></div>
       </section>
     </div>
+    </>}
     <footer>SALES LEVEL ACADEMY <span>BUILD CONFIDENCE. MASTER THE CONVERSATION.</span></footer>
   </main>;
 }
