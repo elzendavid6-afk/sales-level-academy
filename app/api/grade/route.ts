@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readBoundedJson, InvalidBodyError, BodyTooLargeError } from "@/lib/request-body";
 import { session, checkAccess } from "@/lib/whop";
 import { evaluateAttempt } from "@/lib/grading";
 import { reserveAiCall, releaseAiCall } from "@/lib/ai-quota";
@@ -12,7 +13,14 @@ export async function POST(request: NextRequest) {
     const login = await session();
     if (!login.userId) return NextResponse.json({ error: "Please sign in with Whop." }, { status: 401 });
     if (!(await checkAccess(login.userId))) return NextResponse.json({ error: "An active membership is required." }, { status: 403 });
-    const body = await request.json();
+    let body: any;
+    try { body = await readBoundedJson(request, 2048); }
+    catch (error) {
+      if (error instanceof BodyTooLargeError) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+      if (error instanceof InvalidBodyError) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+      throw error;
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
     if (typeof body?.attemptId !== "string" || body.attemptId.length > 64) {
       return NextResponse.json({ error: "Invalid attempt." }, { status: 400 });
     }

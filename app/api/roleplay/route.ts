@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readBoundedJson, InvalidBodyError, BodyTooLargeError } from "@/lib/request-body";
 import { checkAccess, session } from "@/lib/whop";
 import { appendTurn, createAttempt, getAttempt, requireUnlocked } from "@/lib/progress";
 import { reserveAiCall, releaseAiCall } from "@/lib/ai-quota";
@@ -31,10 +32,14 @@ export async function POST(request: NextRequest) {
     if (!(await checkAccess(login.userId))) return NextResponse.json({error:"An active membership is required."},{status:403});
     const key = process.env.GEMINI_API_KEY;
     if (!key) return NextResponse.json({error:"The AI service is not configured."},{status:503});
-    const raw = await request.text();
-    if (raw.length > 12000) return NextResponse.json({error:"Message too long."},{status:413});
-    let body;
-    try { body = JSON.parse(raw); } catch { return NextResponse.json({error:"Invalid request."},{status:400}); }
+    let body: any;
+    try { body = await readBoundedJson(request, 16000); }
+    catch (error) {
+      if (error instanceof BodyTooLargeError) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+      if (error instanceof InvalidBodyError) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+      throw error;
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
     if (!Number.isInteger(body.level) || body.level < 1 || body.level > 10)
       return NextResponse.json({error:"Invalid level."},{status:400});
     if (!(await requireUnlocked(login.userId,body.level)))
