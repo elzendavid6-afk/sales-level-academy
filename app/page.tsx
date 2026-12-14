@@ -20,7 +20,8 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(true);
-  const [turns, setTurns] = useState(0);\n  const [interactionId, setInteractionId] = useState<string | null>(null);
+  const [turns, setTurns] = useState(0);
+  const [interactionId, setInteractionId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -69,7 +70,8 @@ export default function Home() {
       setNotice(error instanceof Error ? error.message : "Something went wrong.");
     } finally { setBusy(false); }
   };
-\n  const startVoice = () => {
+
+  const startVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) { setNotice("Voice input is not supported in this browser. Try Chrome or Edge, or type your answer."); return; }
     const recognition = new SpeechRecognition();

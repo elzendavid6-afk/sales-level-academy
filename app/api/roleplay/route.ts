@@ -18,7 +18,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const scenario = String(body.scenario || "Skeptical CEO");
     const difficulty = String(body.difficulty || "Hard");
-    const isStart = body.start === true;\n    const message = String(body.message || "").trim() || (isStart ? "Start the sales meeting. Speak first as the customer, briefly introduce the situation, and ask the salesperson one realistic opening question. Do not speak as the salesperson." : "");
+    const isStart = body.start === true;
+    const message = String(body.message || "").trim() || (isStart ? "Start the sales meeting. Speak first as the customer, briefly introduce the situation, and ask the salesperson one realistic opening question. Do not speak as the salesperson." : "");
     const previousInteractionId = typeof body.previousInteractionId === "string" ? body.previousInteractionId : "";
     const objective = String(body.objective || "Discover the customer's needs and agree on a clear next step.");
     if (!message) return NextResponse.json({ error: "Send a customer message to continue." }, { status: 400 });
