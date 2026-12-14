@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkAccess, session } from "@/lib/whop";
 import { appendTurn, createAttempt, getAttempt, requireUnlocked } from "@/lib/progress";
+import { reserveAiCall, releaseAiCall } from "@/lib/ai-quota";
 
 export const runtime = "nodejs";
 const buyers = [
@@ -59,6 +60,9 @@ export async function POST(request: NextRequest) {
       system_instruction:system
     };
     if (attempt.interactionId) payload.previous_interaction_id = attempt.interactionId;
+    const reservation = await reserveAiCall(login.userId);
+    if (!reservation) return NextResponse.json({error:"Please wait for your current request or try again later."},{status:429});
+    try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
       method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":key},
       body:JSON.stringify(payload), signal:AbortSignal.timeout(45000)
@@ -74,6 +78,7 @@ export async function POST(request: NextRequest) {
     const saved = await appendTurn(login.userId,attempt.id,{user:start?"":message,assistant:reply,interactionId:data.id},attempt.version);
     if (!saved) return NextResponse.json({error:"The conversation changed. Please retry."},{status:409});
     return NextResponse.json({reply,attemptId:attempt.id});
+    } finally { await releaseAiCall(login.userId, reservation).catch(() => undefined); }
   } catch (error) {
     console.error("Roleplay failed",error instanceof Error?error.message:"unknown error");
     return NextResponse.json({error:"Training is temporarily unavailable. Please try again."},{status:503});

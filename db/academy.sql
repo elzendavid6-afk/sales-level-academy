@@ -20,3 +20,13 @@ CREATE TABLE IF NOT EXISTS academy_attempts (
   completed_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS academy_attempts_owner_created ON academy_attempts (user_id, created_at DESC);
+
+-- Tracks AI calls and a short lease to bound concurrency and spend per user.
+CREATE TABLE IF NOT EXISTS academy_ai_calls (
+  id uuid PRIMARY KEY,
+  user_id text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  lease_until timestamptz NOT NULL,
+  finished_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS academy_ai_calls_owner_created ON academy_ai_calls (user_id, created_at DESC);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { session, checkAccess } from "@/lib/whop";
 import { evaluateAttempt } from "@/lib/grading";
+import { reserveAiCall, releaseAiCall } from "@/lib/ai-quota";
 import { finishGradeAndUnlock, getAttempt, getProgress, requireUnlocked } from "@/lib/progress";
 
 export const runtime = "nodejs";
@@ -29,11 +30,15 @@ export async function POST(request: NextRequest) {
     }
     // Only the transcript loaded from the database is eligible for grading.
     // The browser never supplies a score, level, or transcript for evaluation.
+    const reservation = await reserveAiCall(login.userId);
+    if (!reservation) return NextResponse.json({ error: "Please wait for your current request or try again later." }, { status: 429 });
+    try {
     const grade = await evaluateAttempt(attempt.level, attempt.turns);
     const saved = await finishGradeAndUnlock(login.userId, attempt.id, grade.score, grade.feedback, attempt.version);
     if (!saved) return NextResponse.json({ error: "The conversation changed while being evaluated. Please try again." }, { status: 409 });
     const progress = await getProgress(login.userId);
     return NextResponse.json({ score: saved.score, feedback: saved.feedback, nextLevelUnlocked: saved.level < 10 && progress.highestUnlocked > saved.level });
+    } finally { await releaseAiCall(login.userId, reservation).catch(() => undefined); }
   } catch (error) {
     console.error("Could not evaluate attempt", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ error: "Feedback is temporarily unavailable. Please try again." }, { status: 503 });
