@@ -14,11 +14,11 @@ button{font:inherit;cursor:pointer}.shell{display:grid;grid-template-columns:250
 <main class="main">
 <div class="top"><div><div class="eyebrow">PERSONAL SALES DEVELOPMENT</div><div class="muted" style="font-size:13px">Your training portal</div></div><div class="avatar">DE</div></div>
 <section class="dashboard" id="dashboard"><div class="welcome"><div><div class="eyebrow">WELCOME BACK</div><h1 class="h1">Build your skills.<br>Earn your next level.</h1><div class="muted">Train smarter with realistic sales scenarios.</div></div><span class="pill">✦ Academy Member</span></div>
-<div class="stats"><div class="stat"><label>YOUR LEVEL</label><strong>01 <span style="font-size:13px;color:var(--gold)">/ 10</span></strong></div><div class="stat"><label>COMPLETED TASKS</label><strong id="donecount">0</strong></div><div class="stat"><label>NEXT TARGET</label><strong style="font-size:19px">10 / 10</strong></div></div>
-<div class="sectionhead"><div><div class="eyebrow">YOUR LEARNING PATH</div><h2>Trainingsmoment</h2></div><span class="muted" style="font-size:12px">Step-by-step progression</span></div>
+<div class="stats"><div class="stat"><label>YOUR LEVEL</label><strong id="levelnumber">01 <span style="font-size:13px;color:var(--gold)">/ 10</span></strong></div><div class="stat"><label>COMPLETED TASKS</label><strong id="donecount">0</strong></div><div class="stat"><label>NEXT TARGET</label><strong style="font-size:19px">10 / 10</strong></div></div>
+<div class="sectionhead"><div><div class="eyebrow">YOUR LEARNING PATH</div><h2>Training Modules</h2></div><span class="muted" style="font-size:12px">Step-by-step progression</span></div>
 <div class="tasks">
 <div class="card task"><div class="taskicon">◈</div><div><span class="tag">LEVEL 01 · AVAILABLE</span><h3>Objection Handling</h3><p>Handle hesitation and build trust in the conversation.</p><button class="start">Start Training →</button></div></div>
-<div class="card task"><div class="taskicon">⌕</div><div><span class="tag">LEVEL 02 · LOCKED</span><h3>Needs Analysis</h3><p>Ask questions that uncover the customer’s real needs.</p><button disabled>10/10 required</button></div></div>
+<div class="card task"><div class="taskicon">⌕</div><div><span class="tag" id="level2tag">LEVEL 02 · LOCKED</span><h3>Needs Analysis</h3><p>Ask questions that uncover the customer’s real needs.</p><button id="level2button" disabled>10/10 required</button></div></div>
 <div class="card task"><div class="taskicon">◇</div><div><span class="tag">LEVEL 03 · LOCKED</span><h3>Presenting Value</h3><p>Make the benefits clear and relevant to the customer.</p><button disabled>10/10 required</button></div></div>
 <div class="card task"><div class="taskicon">↗</div><div><span class="tag">LEVEL 04 · LOCKED</span><h3>Closing Techniques</h3><p>Help the customer make a confident decision.</p><button disabled>10/10 required</button></div></div>
 </div></section>
@@ -28,12 +28,36 @@ button{font:inherit;cursor:pointer}.shell{display:grid;grid-template-columns:250
 </main></div>
 <script>
 const dash=document.getElementById('dashboard'),train=document.getElementById('training');
+const progressKey='sla_progress_v1';let saved={level1:false,bestScore:0};
+try{saved={...saved,...JSON.parse(localStorage.getItem(progressKey)||'{}')}}catch(e){}
+function persist(){localStorage.setItem(progressKey,JSON.stringify(saved))}
+function updateProgress(){
+ document.getElementById('donecount').textContent=saved.level1?'1':'0';
+ document.getElementById('levelnumber').innerHTML=saved.level1?'02 <span style="font-size:13px;color:var(--gold)">/ 10</span>':'01 <span style="font-size:13px;color:var(--gold)">/ 10</span>';
+ if(saved.level1){document.getElementById('level2tag').textContent='LEVEL 02 · UNLOCKED';document.getElementById('level2tag').style.color='var(--green)';document.getElementById('level2button').textContent='Unlocked · Coming next';document.getElementById('level2button').disabled=true}
+}
 function showTraining(){dash.classList.add('hide');train.classList.add('show');document.getElementById('navhome').classList.remove('active');document.getElementById('navtraining').classList.add('active')}
 function showHome(){dash.classList.remove('hide');train.classList.remove('show');document.getElementById('navhome').classList.add('active');document.getElementById('navtraining').classList.remove('active')}
 document.querySelectorAll('.start').forEach(b=>b.addEventListener('click',showTraining));document.getElementById('navtraining').onclick=showTraining;document.getElementById('back').onclick=showHome;document.getElementById('navhome').onclick=showHome;
 const messages=document.getElementById('messages'),answer=document.getElementById('answer');
-function send(){const v=answer.value.trim();if(!v)return;const mine=document.createElement('div');mine.className='bubble me';mine.textContent=v;messages.append(mine);answer.value='';const reply=document.createElement('div');reply.className='bubble';reply.textContent='I hear what you’re saying. But I’d like to understand something specific: what would improve for us compared with the solution we already have?';messages.append(reply);messages.scrollTop=messages.scrollHeight}
+function send(){const v=answer.value.trim();if(!v)return;const mine=document.createElement('div');mine.className='bubble me';mine.textContent=v;messages.append(mine);answer.value='';const reply=document.createElement('div');reply.className='bubble';reply.textContent='That makes sense. What would you need to see or experience to feel confident that a change could be worthwhile?';messages.append(reply);messages.scrollTop=messages.scrollHeight}
 document.getElementById('send').onclick=send;answer.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
-document.getElementById('evaluate').onclick=()=>{document.getElementById('score').textContent='8 / 10';document.getElementById('scoretext').textContent='Good foundation — but you need to develop your response further to earn full marks.';document.getElementById('bar').style.width='80%';document.getElementById('feedback').textContent='You addressed the objection, but ask a follow-up question about what the customer values in their current supplier. Then connect your offer to a specific added benefit. The next level remains locked.';document.getElementById('evaluate').textContent='Sample evaluation shown'};
-document.getElementById('navprogress').onclick=()=>alert('Your progress history will be enabled in a future update.');
+document.getElementById('evaluate').onclick=()=>{
+ const v=[...messages.querySelectorAll('.bubble.me')].map(x=>x.textContent).join(' ').toLowerCase();
+ const checks=[
+  {ok:/understand|hear you|makes sense|appreciate|recognize/.test(v),tip:'Acknowledge the customer’s current situation and show that you understand their point.'},
+  {ok:/what|how|why|which|where/.test(v),tip:'Ask an open question to understand what the customer values in their current supplier.'},
+  {ok:/value|benefit|improve|save|result|faster|better|cost|quality/.test(v),tip:'Connect your offer to a specific outcome or measurable benefit.'},
+  {ok:/pilot|trial|test|compare|meeting|review|next step|demonstration|demo/.test(v),tip:'Suggest a low-risk next step, such as a short comparison, demo, or pilot.'}
+ ];
+ const score=2+checks.filter(x=>x.ok).length*2;saved.bestScore=Math.max(saved.bestScore,score);if(score===10)saved.level1=true;persist();updateProgress();
+ document.getElementById('score').textContent=score+' / 10';
+ document.getElementById('scoretext').textContent=score===10?'Excellent — you met all four practice criteria. Level 02 is now unlocked.':'Good practice. Strengthen the missing areas below and try again to reach 10/10.';
+ document.getElementById('bar').style.width=(score*10)+'%';
+ const missing=checks.filter(x=>!x.ok).map(x=>x.tip);
+ document.getElementById('feedback').textContent=missing.length?missing.join(' '):'Excellent structure: you acknowledged the concern, explored the situation, connected value, and suggested a next step.';
+ document.getElementById('evaluate').textContent='Evaluate Again';
+};
+document.getElementById('navprogress').onclick=()=>alert('Your progress is saved in this browser on this device. Student accounts and cross-device progress are part of a later build.');
+updateProgress();
 </script></body></html>
