@@ -53,7 +53,23 @@ export default function Home() {
     } finally { setBusy(false); }
   };
 
-  const startVoice = () => {
+
+  const startSession = async () => {
+    if (busy || messages.length > 0) return;
+    setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/roleplay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: scenario.name, difficulty, objective: scenario.objective, start: true }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not start the AI customer.");
+      setMessages([{ role: "model", text: data.reply }]);
+      setInteractionId(data.interactionId || null);
+      setTurns(1);
+      speak(data.reply);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Something went wrong.");
+    } finally { setBusy(false); }
+  };
+\n  const startVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) { setNotice("Voice input is not supported in this browser. Try Chrome or Edge, or type your answer."); return; }
     const recognition = new SpeechRecognition();
@@ -81,7 +97,7 @@ export default function Home() {
       <section className="chat-panel">
         <div className="chat-header"><div className="customer-avatar">AI</div><div className="customer-info"><b>{scenario.name}</b><span><i/> CUSTOMER SIMULATION · {difficulty.toUpperCase()}</span></div><button className={speaking ? "sound-toggle on" : "sound-toggle"} onClick={() => {setSpeaking(v => !v); window.speechSynthesis?.cancel();}} title="Toggle customer voice">◖))</button></div>
         <div className="chat-body">
-          {messages.length === 0 && <div className="intro-card"><div className="intro-icon">✦</div><h3>Your customer is waiting.</h3><p>{scenario.description} Start the conversation with an introduction or a discovery question. The customer will respond dynamically to what you say.</p><button onClick={() => send("Hi, thanks for taking the time to meet with me today. Before I tell you about our solution, could I ask what prompted you to look at this area?")}>Start with an opening question <span>→</span></button></div>}
+          {messages.length === 0 && <div className="intro-card"><div className="intro-icon">✦</div><h3>Your customer is waiting.</h3><p>{scenario.description} Start the conversation with an introduction or a discovery question. The customer will respond dynamically to what you say.</p><button onClick={startSession} disabled={busy}>Let the customer start the conversation <span>→</span></button></div>}
           {messages.map((m,i) => <div key={i} className={m.role === "user" ? "message-row mine" : "message-row"}><div className="message-avatar">{m.role === "user" ? "YOU" : "AI"}</div><div className="message-content"><span>{m.role === "user" ? "YOUR RESPONSE" : scenario.name.toUpperCase()}</span><div className="bubble">{m.text}</div></div></div>)}
           {busy && <div className="message-row"><div className="message-avatar">AI</div><div className="message-content"><span>{scenario.name.toUpperCase()}</span><div className="bubble typing"><i/><i/><i/></div></div></div>}
           <div ref={bottomRef}/>
