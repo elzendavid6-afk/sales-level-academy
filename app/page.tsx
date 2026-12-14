@@ -18,13 +18,16 @@ export default function Home() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [access, setAccess] = useState("loading");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(true);
-  const [turns, setTurns] = useState(0);\n  const [interactionId, setInteractionId] = useState<string | null>(null);
+  const [turns, setTurns] = useState(0);
+  const [interactionId, setInteractionId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+  useEffect(() => { fetch("/api/auth/status", { cache: "no-store" }).then(r => r.json()).then(data => setAccess(data.state)).catch(() => setAccess("unavailable")); }, []);
   useEffect(() => () => { try { recognitionRef.current?.stop(); window.speechSynthesis?.cancel(); } catch {} }, []);
 
   const speak = (text: string) => {
@@ -69,7 +72,8 @@ export default function Home() {
       setNotice(error instanceof Error ? error.message : "Something went wrong.");
     } finally { setBusy(false); }
   };
-\n  const startVoice = () => {
+
+  const startVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) { setNotice("Voice input is not supported in this browser. Try Chrome or Edge, or type your answer."); return; }
     const recognition = new SpeechRecognition();
@@ -84,6 +88,13 @@ export default function Home() {
   const reset = () => { setMessages([]); setTurns(0); setInteractionId(null); setNotice(""); window.speechSynthesis?.cancel(); };
 
   return <main className="shell">
+    <div style={{ padding: "1rem", textAlign: "center" }}>
+      {access === "loading" && "Checking membership…"}
+      {access === "unavailable" && "Membership verification is temporarily unavailable. Please try again later."}
+      {access === "signed_out" && <><span>Sign in with your Whop account to start training. </span><a href="/api/auth/login">Sign in with Whop</a></>}
+      {access === "no_access" && <><span>An active Sales Level Academy membership is required. </span><a href="https://whop.com/sales-level-academy-elzendavids-8373-vercel-app/sales-level-academy/">Get access on Whop</a><form action="/api/auth/logout" method="post"><button type="submit">Sign out</button></form></>}
+      {access === "active" && <form action="/api/auth/logout" method="post"><button type="submit">Sign out</button></form>}
+    </div>
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">SL</span><span>SALES LEVEL <b>ACADEMY</b></span></a><div className="top-meta"><span className="live-dot"/> AI ROLEPLAY STUDIO <span className="avatar">SA</span></div></header>
     <section className="hero"><div><div className="eyebrow">THE SALES FLOOR · PRACTICE WITHOUT LIMITS</div><h1>Every conversation<br/><em>makes you sharper.</em></h1><p>Meet demanding customers. Handle real objections. Earn the next level.</p></div><div className="hero-stat"><span>YOUR SESSION</span><strong>{String(turns).padStart(2,"0")}</strong><small>customer responses</small></div></section>
     <div className="workspace">
@@ -110,3 +121,4 @@ export default function Home() {
     <footer>SALES LEVEL ACADEMY <span>BUILD CONFIDENCE. MASTER THE CONVERSATION.</span></footer>
   </main>;
 }
+

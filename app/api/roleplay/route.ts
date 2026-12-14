@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkAccess, session } from "@/lib/whop";
 
 export const runtime = "nodejs";
 
@@ -12,13 +13,17 @@ const scenarios: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
+    const login = await session();
+    if (!login.userId) return NextResponse.json({ error: "Please sign in with Whop to start training." }, { status: 401 });
+    if (!(await checkAccess(login.userId))) return NextResponse.json({ error: "An active Sales Level Academy membership is required." }, { status: 403 });
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ error: "AI is not connected yet. Add GEMINI_API_KEY in Vercel Environment Variables." }, { status: 503 });
 
     const body = await request.json();
     const scenario = String(body.scenario || "Skeptical CEO");
     const difficulty = String(body.difficulty || "Hard");
-    const isStart = body.start === true;\n    const message = String(body.message || "").trim() || (isStart ? "Start the sales meeting. Speak first as the customer, briefly introduce the situation, and ask the salesperson one realistic opening question. Do not speak as the salesperson." : "");
+    const isStart = body.start === true;
+    const message = String(body.message || "").trim() || (isStart ? "Start the sales meeting. Speak first as the customer, briefly introduce the situation, and ask the salesperson one realistic opening question. Do not speak as the salesperson." : "");
     const previousInteractionId = typeof body.previousInteractionId === "string" ? body.previousInteractionId : "";
     const objective = String(body.objective || "Discover the customer's needs and agree on a clear next step.");
     if (!message) return NextResponse.json({ error: "Send a customer message to continue." }, { status: 400 });
@@ -54,3 +59,4 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
 }
+
