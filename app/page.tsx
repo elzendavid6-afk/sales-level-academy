@@ -20,7 +20,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(true);
-  const [turns, setTurns] = useState(0);
+  const [turns, setTurns] = useState(0);\n  const [interactionId, setInteractionId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -42,11 +42,11 @@ export default function Home() {
     const next: Message[] = [...messages, { role: "user", text }];
     setMessages(next); setInput(""); setBusy(true); setNotice("");
     try {
-      const response = await fetch("/api/roleplay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: scenario.name, difficulty, objective: scenario.objective, history: next }) });
+      const response = await fetch("/api/roleplay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scenario: scenario.name, difficulty, objective: scenario.objective, message: text, previousInteractionId: interactionId }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not reach the AI customer.");
       const updated = [...next, { role: "model" as const, text: data.reply }];
-      setMessages(updated); setTurns(v => v + 1); speak(data.reply);
+      setMessages(updated); setInteractionId(data.interactionId || null); setTurns(v => v + 1); speak(data.reply);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Something went wrong.");
       setMessages(next);
@@ -65,7 +65,7 @@ export default function Home() {
     try { recognition.start(); } catch { setListening(false); setNotice("Could not start the microphone. Please try again."); }
   };
 
-  const reset = () => { setMessages([]); setTurns(0); setNotice(""); window.speechSynthesis?.cancel(); };
+  const reset = () => { setMessages([]); setTurns(0); setInteractionId(null); setNotice(""); window.speechSynthesis?.cancel(); };
 
   return <main className="shell">
     <header className="topbar"><a className="brand" href="#"><span className="brand-mark">SL</span><span>SALES LEVEL <b>ACADEMY</b></span></a><div className="top-meta"><span className="live-dot"/> AI ROLEPLAY STUDIO <span className="avatar">SA</span></div></header>
