@@ -116,7 +116,7 @@ export default function Home() {
     try { recognition.start(); } catch { setListening(false); setNotice("Could not start the microphone. Please try again."); }
   };
 
-  const reset = () => { setMessages([]); setTurns(0); setAttemptId(null); setFeedback(null); setNotice(""); window.speechSynthesis?.cancel(); };
+  const reset = () => { setInput(""); setMessages([]); setTurns(0); setAttemptId(null); setFeedback(null); setNotice(""); window.speechSynthesis?.cancel(); };
   const selectLevel = (level: number) => {
     if (!progress || level > progress.highestUnlocked || busy) return;
     reset(); setSelectedLevel(level); setScenario(scenarios[(level - 1) % scenarios.length]); setView("training");
